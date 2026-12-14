@@ -16,6 +16,7 @@ export type WarningCode =
   | 'MANAGER_CONFLICT'
   | 'REGISTRY_SKIPPED'
   | 'REGISTRY_NOT_FOUND'
+  | 'ROOT_DEV_DECLARATION'
 
 export type ErrorCode =
   | 'INVALID_ARGUMENT'

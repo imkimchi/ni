@@ -33,7 +33,7 @@ test('single package: one issue per external package with exact locations', () =
 
 test('TypeScript: paths aliases, builtins and type-only imports', () => {
   const dir = fixture({
-    'package.json': {name: 'ts-app', devDependencies: {'@types/node': '1'}},
+    'package.json': {name: 'ts-app', devDependencies: {'@types/node': '1'}, dependencies: {'@ghost/declared': '1'}},
     'tsconfig.base.json': '{\n  // comments are allowed\n  "compilerOptions": {"baseUrl": ".", "paths": {"@/*": ["src/*"], "~lib": ["src/lib/index.ts"], "@ghost/*": ["src/ghost/*"]}}\n}\n',
     'tsconfig.json': {extends: './tsconfig.base.json'},
     'src/lib/index.ts': 'export const x = 1\n',
@@ -48,6 +48,7 @@ test('TypeScript: paths aliases, builtins and type-only imports', () => {
       `import utils from 'src/lib'`,
     ].join('\n'),
     'src/main.test.ts': `import {it} from 'vitest'\n`,
+    'src/declared.ts': `import '@ghost/declared'\n`,
   })
   const r = scan({dir})
   assert.deepEqual(r.errors, [])
@@ -74,11 +75,12 @@ test('external tsconfig extends is a warning, a broken tsconfig is an error', ()
 
 function workspace() {
   return fixture({
-    'package.json': {name: 'root', private: true, workspaces: ['packages/*', 'apps/*'], dependencies: {'date-fns': '4.1.0', react: '19.0.0'}},
+    'package.json': {name: 'root', private: true, workspaces: ['packages/*', 'apps/*'], dependencies: {'date-fns': '4.1.0', react: '19.0.0'}, devDependencies: {vitest: '3.0.0'}},
     'package-lock.json': {lockfileVersion: 3},
     'scripts/build.js': `require('react')\n`,
     'apps/web/package.json': {name: 'web', dependencies: {react: '19.0.0'}},
     'apps/web/src/cart.ts': `import {format} from 'date-fns/format'\nimport {ui} from '@acme/ui'\nimport React from 'react'\n`,
+    'apps/web/src/cart.test.ts': `import {it} from 'vitest'\n`,
     'packages/ui/package.json': {name: '@acme/ui', version: '1.0.0'},
     'packages/ui/index.js': `module.exports = require('clsx')\n`,
     'fixtures/other/package.json': {name: 'not-a-member'},
@@ -98,7 +100,9 @@ test('workspace root: only the child is blamed, local packages are never externa
   ])
   const local = r.issues[0]
   assert.equal(local.registry, 'skipped')
-  assert.deepEqual(r.warnings.map(w => w.code), ['NESTED_PACKAGE_SKIPPED'])
+  assert.match(r.issues[1].reason, /workspace root/)
+  assert.deepEqual(r.warnings.map(w => w.code), ['ROOT_DEV_DECLARATION', 'NESTED_PACKAGE_SKIPPED'])
+  assert.equal(r.warnings[0].file, 'apps/web/src/cart.test.ts')
 })
 
 test('workspace member: only that member, workspace info used for local names and manager', () => {
@@ -205,4 +209,16 @@ test('offline fixture without node_modules: check makes no network calls and wri
   assert.equal(r.code, 1)
   assert.equal(r.fetch.calls.length, 0)
   assert.equal(r.runner.calls.length, 0)
+})
+
+test('bare names that match a local folder are not install candidates', () => {
+  const dir = fixture({
+    'package.json': {name: 'app', dependencies: {utils: '1'}},
+    'src/components/Button.js': 'export default 1\n',
+    'src/utils/x.js': 'export default 1\n',
+    'src/app.js': `import B from 'components/Button'\nimport u from 'utils/x'\nimport l from 'lodash'\n`,
+  })
+  const r = scan({dir})
+  assert.deepEqual(summary(r), ['ALIAS_UNRESOLVED package.json components/Button null', 'UNDECLARED package.json lodash dependencies'])
+  assert.match(r.issues[0].reason, /src\/components\//)
 })

@@ -175,6 +175,7 @@ export function scan(options: ScanOptions): ScanResult {
   entries.sort()
 
   const pkgByDir = new Map(packages.map(p => [p.dir, p]))
+  const rootDeclared = (name: string) => Boolean(ws?.manifest?.declared.has(name))
   const buckets = new Map<string, Bucket>()
   let fileCount = 0
 
@@ -230,6 +231,9 @@ export function scan(options: ScanOptions): ScanResult {
       if (kind.kind === 'relative' || kind.kind === 'builtin' || kind.kind === 'url' || kind.kind === 'subpath-import') continue
       const aliasResult = resolveAlias(alias, imp.specifier)
       if (aliasResult.kind === 'local') continue
+      // An alias pattern that also matches a declared package (e.g. "@vue/*" and @vue/repl) is that package.
+      const declaredName = kind.kind === 'package' && pkg.declared.has(kind.name)
+      if (aliasResult.kind === 'unresolved' && declaredName) continue
       if (aliasResult.kind === 'unresolved') {
         const key = `${pkg.manifest}\0alias\0${imp.specifier}`
         const b = buckets.get(key) ?? {issue: {code: 'ALIAS_UNRESOLVED', manifest: pkg.manifest, package: imp.specifier, registry: 'skipped', reason: `matches "${aliasResult.pattern}" in ${alias?.source} but no file exists`}, refs: [], runtime: false}
@@ -249,6 +253,14 @@ export function scan(options: ScanOptions): ScanResult {
 
       const runtimeUse = !imp.typeOnly && !devFile
       const local = localNames.has(name)
+      const lookalike = !local && !name.startsWith('@') ? localLookalike(pkg.dir, name) : null
+      if (lookalike) {
+        const key = `${pkg.manifest}\0alias\0${imp.specifier}`
+        const b = buckets.get(key) ?? {issue: {code: 'ALIAS_UNRESOLVED', manifest: pkg.manifest, package: imp.specifier, registry: 'skipped', reason: `${lookalike} exists locally; probably a bundler alias, so it is not treated as the npm package "${name}"`}, refs: [], runtime: false}
+        b.refs.push(ref)
+        buckets.set(key, b)
+        continue
+      }
       const code = local ? 'LOCAL_UNDECLARED' : kind.legacyName ? 'NONSTANDARD_NAME' : 'UNDECLARED'
       const key = `${pkg.manifest}\0pkg\0${name}`
       const b = buckets.get(key) ?? {
@@ -258,6 +270,7 @@ export function scan(options: ScanOptions): ScanResult {
           package: name,
           registry: code === 'UNDECLARED' ? 'unchecked' : 'skipped',
           ...(local ? {reason: `local workspace package at ${localNames.get(name)}; add it with your workspace protocol`} : {}),
+          ...(!local && rootDeclared(name) ? {reason: 'declared only in the workspace root package.json; root declarations are not inherited by members'} : {}),
           ...(code === 'NONSTANDARD_NAME' ? {reason: 'name is not valid for new npm packages; review manually'} : {}),
         },
         refs: [],
@@ -267,6 +280,21 @@ export function scan(options: ScanOptions): ScanResult {
       b.runtime ||= runtimeUse
       buckets.set(key, b)
     }
+  }
+
+  // Dev-only use of a package declared at the workspace root (shared test tooling) still works after a
+  // clean install, so it is reported as a warning instead of an install candidate.
+  for (const [key, b] of buckets) {
+    if (b.issue.code !== 'UNDECLARED' || b.runtime || !rootDeclared(b.issue.package)) continue
+    buckets.delete(key)
+    const first = b.refs.sort(compareRefs)[0] as Reference
+    warnings.push({
+      code: 'ROOT_DEV_DECLARATION',
+      file: first.file,
+      line: first.line,
+      column: first.column,
+      message: `${b.issue.manifest}: ${b.issue.package} is used only by tests, configs or types (${b.refs.length} reference${b.refs.length === 1 ? '' : 's'}) and is declared only in the workspace root; add it to devDependencies if this package is tested on its own`,
+    })
   }
 
   const issues: Issue[] = [...buckets.values()].map(b => ({
@@ -288,6 +316,16 @@ export function scan(options: ScanOptions): ScanResult {
     errors: errors.sort(compareDiagnostics),
     fileCount,
   }
+}
+
+/** A folder or source file next to the code with the same name as the "package" usually means a bundler alias. */
+function localLookalike(pkgDir: string, name: string): string | null {
+  for (const base of ['', 'src']) {
+    const stem = path.join(pkgDir, base, name)
+    if (isDir(stem)) return `${base ? `${base}/` : ''}${name}/`
+    for (const ext of SOURCE_EXTENSIONS) if (isFile(`${stem}.${ext}`)) return `${base ? `${base}/` : ''}${name}.${ext}`
+  }
+  return null
 }
 
 export function typesPackageFor(name: string): string {
