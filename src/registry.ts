@@ -25,16 +25,23 @@ function packumentUrl(base: string, name: string): string {
 }
 
 export async function lookupOne(fetchImpl: FetchLike, base: string, name: string, timeoutMs = REQUEST_TIMEOUT_MS): Promise<LookupResult> {
+  // A referenced timer (unlike AbortSignal.timeout) keeps the process alive until the deadline.
+  const controller = new AbortController()
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, timeoutMs)
   let res
   try {
     res = await fetchImpl(packumentUrl(base, name), {
       headers: {accept: 'application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8'},
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: controller.signal,
     })
-  } catch (error) {
-    const e = error as Error
-    const timedOut = e.name === 'TimeoutError' || e.name === 'AbortError'
+  } catch {
     return {status: 'unknown', reason: timedOut ? `timed out after ${timeoutMs / 1000}s` : 'network error'}
+  } finally {
+    clearTimeout(timer)
   }
   if (res.status === 404) return {status: 'not_found', reason: `not published on ${new URL(base).host}`}
   if (res.status === 401 || res.status === 403) return {status: 'unknown', reason: `registry answered ${res.status} (authentication)`}

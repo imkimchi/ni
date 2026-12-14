@@ -126,7 +126,7 @@ test('approved fix: looks up only the selected name, installs exact version, re-
   assert.deepEqual(fetch.calls, ['https://registry.npmjs.org/date-fns'])
   assert.equal(runner.calls.length, 1)
   assert.deepEqual(runner.calls[0].argv, ['pnpm', 'add', '--ignore-scripts', '--save-exact', 'date-fns@4.1.0'])
-  assert.equal(runner.calls[0].cwd, realpathSync(path.join(dir, 'apps/web')))
+  assert.equal(runner.calls[0].cwd, realpathSync.native(path.join(dir, 'apps/web')))
   assert.equal(j.actions[0].status, 'applied')
   assert.equal(readJsonFile(path.join(dir, 'apps/web/package.json')).dependencies['date-fns'], '4.1.0')
   // Re-check covers the original scope: other issues remain.

@@ -4,7 +4,7 @@ import test from 'node:test'
 import {fixture, run} from '../helpers.mjs'
 
 const schema = JSON.parse(readFileSync(new URL('../../docs/schema-v1.json', import.meta.url), 'utf8'))
-const types = readFileSync(new URL('../../src/types.ts', import.meta.url), 'utf8')
+const types = readFileSync(new URL('../../src/types.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
 function codesOf(typeName) {
   const block = types.split(`export type ${typeName} =`)[1].split('\n\n')[0]

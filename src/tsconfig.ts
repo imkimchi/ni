@@ -50,7 +50,8 @@ function load(file: string, scanRoot: string, warnings: Warning[], seen: Set<str
   const relFile = rel(scanRoot, file)
   if (seen.has(file)) return {ok: false, error: {code: 'CONFIG_PARSE_ERROR', file: relFile, message: `${relFile}: circular "extends"`}}
   seen.add(file)
-  const read = ts.readConfigFile(file, ts.sys.readFile)
+  // TypeScript expects forward slashes in file names, including on Windows.
+  const read = ts.readConfigFile(file.split(path.sep).join('/'), ts.sys.readFile)
   if (read.error || !isRecord(read.config)) {
     const msg = read.error ? ts.flattenDiagnosticMessageText(read.error.messageText, ' ') : 'expected an object'
     return {ok: false, error: {code: 'CONFIG_PARSE_ERROR', file: relFile, message: `${relFile}: ${msg.replace(file, relFile)}`}}
