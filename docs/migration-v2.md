@@ -26,7 +26,7 @@ test projects.
 | Output | Spinners and emoji | Plain text, or JSON schema v1 with stable exit codes |
 | Exit code | No explicit exit codes; failures were printed and the process exited 0 | 0 / 1 / 2 (see README) |
 | Node.js | Built with Babel 6 for Node 8 | Node.js 22+, ESM |
-| Programmatic API | `lib/index.js` (an executable script, not an API) | `import {scan, plan, runCli} from 'better-npm-install'`; may change before 2.0.0 |
+| Programmatic API | `lib/index.js` (an executable script, not an API) | `import {scan, plan, runCli} from 'better-npm-install'`; new in 2.0, less stable than the CLI and JSON output |
 
 ## Command mapping
 

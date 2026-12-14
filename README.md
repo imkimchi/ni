@@ -182,8 +182,8 @@ name, and `tsconfig.json`/`jsconfig.json` `paths`/`baseUrl` aliases that point t
 The command is now `bni` so it does not collide with other tools named `ni` (for example `@antfu/ni`). v2 has no
 `ni` alias. If you installed v1 globally, run `which ni` after upgrading to see what `ni` points to now; leave it
 alone if it belongs to another tool. The
-old `lib/index.js` is gone; the JavaScript API (`better-npm-install` exports `scan`, `plan`, `runCli`) is new and
-may change before 2.0.0. Full list: [docs/migration-v2.md](docs/migration-v2.md).
+old `lib/index.js` is gone; the JavaScript API (`better-npm-install` exports `scan`, `plan`, `runCli`) is new in 2.0
+and is less stable than the CLI and JSON output. Full list: [docs/migration-v2.md](docs/migration-v2.md).
 
 ## License
 

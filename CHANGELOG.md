@@ -1,6 +1,10 @@
 # Changelog
 
-## 2.0.0-rc.0 (unreleased)
+## 2.0.0 (2026-12-14)
+
+Same code as 2.0.0-rc.0, published as `latest`.
+
+## 2.0.0-rc.0 (2026-12-14, `next`)
 
 Rewrite. The command is now `bni`, and checking no longer installs anything. See
 [docs/migration-v2.md](docs/migration-v2.md).

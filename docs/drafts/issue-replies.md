@@ -9,7 +9,7 @@ Prepared for maintainer review. Nothing here has been posted.
 > In 1.x, `ni` always changed `package.json` and `package-lock.json`: it ran `npm install` and then
 > `npm install --save` for every import it could not find in `dependencies`. There was no read-only mode.
 >
-> 2.0 (currently `2.0.0-rc.0` on the `next` tag, command `bni`) splits this in two:
+> 2.0 (released as `better-npm-install@2.0.0`, command `bni`) splits this in two:
 >
 > - `bni check` only reads. It reports imports missing from the `package.json` that owns the code and changes no
 >   files, makes no network requests, and installs nothing.
@@ -20,7 +20,7 @@ Prepared for maintainer review. Nothing here has been posted.
 > something it never declared, `bni check` will tell you which package and which file, without touching your
 > manifests.
 >
-> I'll close this once 2.0.0 is released unless you think something is missing.
+> Closing this now that 2.0.0 is out. Feel free to reopen if something is missing.
 
 ## #2 "Is there a way to do global install of packages?"
 
