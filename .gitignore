@@ -1,5 +1,4 @@
-node_modules
-package-lock.json
-.package.json.swp
-index.js
-lib
+node_modules/
+dist/
+*.tgz
+.tmp/

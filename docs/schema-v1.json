@@ -1,0 +1,273 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/imkimchi/ni/blob/master/docs/schema-v1.json",
+  "title": "bni report, schema version 1",
+  "description": "Printed to stdout by `bni check --json` and `bni fix --json`, including on errors. Paths are POSIX, relative to the checked folder. Lines and columns start at 1. issues are sorted by manifest, package, file, line, column. New optional fields may be added in v1; codes and existing fields are not removed or renamed without a new schemaVersion.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "manager",
+    "issues",
+    "warnings",
+    "errors",
+    "actions",
+    "exitCode"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "manager": {
+      "enum": [
+        "npm",
+        "pnpm",
+        "yarn",
+        "bun",
+        null
+      ],
+      "description": "Package manager detected from packageManager and root lockfiles (or --pm when nothing else says). null when unknown or conflicting."
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "manifest",
+          "package",
+          "section",
+          "registry",
+          "references"
+        ],
+        "properties": {
+          "code": {
+            "enum": [
+              "UNDECLARED",
+              "LOCAL_UNDECLARED",
+              "ALIAS_UNRESOLVED",
+              "NONSTANDARD_NAME"
+            ],
+            "description": "UNDECLARED: an external package used by code but missing from the owning package.json. LOCAL_UNDECLARED: a workspace package used but not declared (never looked up or installed). ALIAS_UNRESOLVED: matches a tsconfig/jsconfig path alias but no file exists. NONSTANDARD_NAME: legacy name (e.g. uppercase) that bni will not install."
+          },
+          "manifest": {
+            "type": "string",
+            "description": "package.json that should declare the package."
+          },
+          "package": {
+            "type": "string",
+            "description": "Normalized package name (or the raw specifier for ALIAS_UNRESOLVED)."
+          },
+          "section": {
+            "enum": [
+              "dependencies",
+              "devDependencies",
+              null
+            ],
+            "description": "Suggested section. devDependencies when every reference is type-only or in test/config/story files."
+          },
+          "registry": {
+            "enum": [
+              "unchecked",
+              "found",
+              "not_found",
+              "unknown",
+              "skipped"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "description": "Latest version, present when registry is found."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "references": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "file",
+                "line",
+                "column",
+                "specifier"
+              ],
+              "properties": {
+                "file": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "column": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "specifier": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "enum": [
+              "COMPUTED_IMPORT",
+              "NONSTANDARD_SPECIFIER",
+              "NESTED_PACKAGE_SKIPPED",
+              "SYMLINK_SKIPPED",
+              "TSCONFIG_EXTENDS_EXTERNAL",
+              "MANAGER_UNDETERMINED",
+              "MANAGER_CONFLICT",
+              "REGISTRY_SKIPPED",
+              "REGISTRY_NOT_FOUND",
+              "ROOT_DEV_DECLARATION"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "enum": [
+              "INVALID_ARGUMENT",
+              "MANIFEST_NOT_FOUND",
+              "MANIFEST_PARSE_ERROR",
+              "WORKSPACE_CONFIG_ERROR",
+              "DUPLICATE_WORKSPACE_NAME",
+              "CONFIG_PARSE_ERROR",
+              "FILE_READ_ERROR",
+              "SOURCE_PARSE_ERROR",
+              "MANAGER_CONFLICT",
+              "MANAGER_UNKNOWN",
+              "MANAGER_UNSUPPORTED",
+              "MANAGER_NOT_FOUND",
+              "PLATFORM_UNSUPPORTED",
+              "WORKSPACE_REQUIRED",
+              "SELECTION_MISMATCH",
+              "MIXED_SECTIONS",
+              "CONFIRMATION_REQUIRED",
+              "REGISTRY_UNKNOWN",
+              "REGISTRY_NOT_FOUND",
+              "REGISTRY_SKIPPED",
+              "TARGET_CHANGED",
+              "INSTALL_FAILED",
+              "POST_INSTALL_MISMATCH",
+              "INTERNAL_ERROR"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "actions": {
+      "type": "array",
+      "description": "Commands bni planned or ran. fix only; check leaves it empty.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "manifest",
+          "manager",
+          "cwd",
+          "argv",
+          "status"
+        ],
+        "properties": {
+          "manifest": {
+            "type": "string"
+          },
+          "manager": {
+            "enum": [
+              "npm",
+              "pnpm",
+              "yarn",
+              "bun"
+            ]
+          },
+          "cwd": {
+            "type": "string",
+            "description": "Working directory relative to the checked folder."
+          },
+          "argv": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "applied",
+              "failed",
+              "skipped"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "exitCode": {
+      "enum": [
+        0,
+        1,
+        2
+      ],
+      "description": "0 clean, 1 issues remain, 2 invalid arguments / incomplete analysis / failed verification or install. 2 wins."
+    }
+  }
+}

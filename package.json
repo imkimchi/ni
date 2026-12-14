@@ -1,49 +1,60 @@
 {
   "name": "better-npm-install",
-  "main": "lib/index.js",
-  "version": "1.3.0",
-  "scripts": {
-    "debug": "nodemon --exec babel-node src/index.js app /Users/project",
-    "debug-b": "lib/index.js app /home/project",
-    "build": "npx babel src --out-dir lib",
-    "test": "xo --fix"
-  },
-  "author": "",
-  "license": "MIT",
-  "devDependencies": {
-    "babel-cli": "^6.26.0",
-    "babel-plugin-transform-runtime": "^6.23.0",
-    "babel-preset-env": "^1.6.1",
-    "xo": "^0.18.2"
-  },
-  "dependencies": {
-    "babel-runtime": "^6.26.0",
-    "bluebird": "^3.5.1",
-    "chalk": "^2.4.1",
-    "child-process-promise": "^2.2.1",
-    "child_process": "^1.0.2",
-    "fs-extra": "^5.0.0",
-    "glob": "^7.1.3",
-    "glob-promise": "^3.4.0",
-    "npm-programmatic": "0.0.9",
-    "ora": "^1.4.0",
-    "recursive-readdir": "^2.2.2"
-  },
-  "url": "https://github.com/imkimchi/ni",
-  "email": "wbvcos@gmail.com",
+  "version": "2.0.0-rc.0",
+  "description": "Find imports that are missing from the package.json that owns the code, and add only what you approve.",
+  "type": "module",
   "bin": {
-    "ni": "lib/index.js"
+    "bni": "dist/cli.js"
   },
-  "xo": {
-    "ignores": [
-      "src/npm.js"
-    ],
-    "semicolon": false,
-    "space": 2,
-    "rules": {
-      "curly": 0,
-      "no-await-in-loop": 0,
-      "no-prototype-builtins": 0
-    }
+  "exports": {
+    ".": {
+      "types": "./dist/core.d.ts",
+      "default": "./dist/core.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "docs/migration-v2.md",
+    "docs/schema-v1.json",
+    "docs/ci.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test --test-concurrency=4 \"test/unit/*.test.mjs\"",
+    "test:integration": "npm run build && node --test --test-concurrency=1 \"test/integration/*.test.mjs\"",
+    "test:pack": "npm run build && node scripts/test-pack.mjs",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "dependencies",
+    "package.json",
+    "missing",
+    "undeclared",
+    "monorepo",
+    "workspace",
+    "pnpm",
+    "npm"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/imkimchi/ni.git"
+  },
+  "homepage": "https://github.com/imkimchi/ni#readme",
+  "bugs": "https://github.com/imkimchi/ni/issues",
+  "license": "MIT",
+  "dependencies": {
+    "fast-glob": "3.3.3",
+    "typescript": "~6.0.3",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0"
   }
 }
